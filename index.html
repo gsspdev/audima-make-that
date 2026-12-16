@@ -42,13 +42,13 @@
         </div>
         <div class="row">
           <div class="group grow">
-            <div class="label"><span>Pads</span><span id="bankLabel"></span></div>
+            <div class="label"><span>Pads</span><span>Q–P upper · A–; lower</span></div>
             <div id="pads" class="pads"></div>
           </div>
         </div>
         <div class="row">
           <div class="group grow">
-            <div class="label"><span>Buttons</span><span>CC</span></div>
+            <div class="label"><span>Buttons</span><span>Z X C V · N M , .</span></div>
             <div id="buttons" class="buttons"></div>
           </div>
           <div class="group">
@@ -59,7 +59,8 @@
         <p class="keys-help">
           <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> <kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd> upper pads ·
           <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>;</kbd> lower pads ·
-          <kbd>Space</kbd> moves the lower keys to the buttons and back · <kbd>1</kbd>–<kbd>6</kbd> presets · <kbd>Esc</kbd> all notes off
+          <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd> <kbd>N</kbd><kbd>M</kbd><kbd>,</kbd><kbd>.</kbd> buttons ·
+          <kbd>1</kbd>–<kbd>6</kbd> presets · <kbd>Esc</kbd> all notes off
         </p>
       </div>
     </section>
@@ -67,6 +68,7 @@
     <aside class="settings">
       <h2>Output</h2>
       <label>MIDI out <select id="midiOut"></select></label>
+      <label>Controller in <select id="midiIn"></select></label>
       <label>Channel <input id="channel" type="number" min="1" max="16"></label>
       <label class="check"><input id="synthOn" type="checkbox" checked> Built-in synth</label>
 

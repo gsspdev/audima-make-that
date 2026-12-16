@@ -148,28 +148,28 @@ test('keys: lower row plays pads 1-8, upper row pads 9-16, both at once', () => 
     [[0x90, 47], [0x90, p9], [0x90, p16], [0x80, 47], [0x80, p9], [0x80, p16]]);
 });
 
-test('keys: a pad held across a row switch still releases; upper row stays pads', () => {
+test('keys: the bottom row drives buttons 1-8 and plays no notes', () => {
   const r = rig();
-  r.engine.keyDown(0);
-  r.engine.setConfig({ keyBank: 1 });
-  r.engine.keyUp(0);
-  r.engine.keyDown(8);
-  r.engine.keyUp(8);
-  const p9 = scaleNote(11, 'minor', 2, 8);
-  assert.deepEqual(r.notes(), [[0x90, 47], [0x80, 47], [0x90, p9], [0x80, p9]]);
-  assert.deepEqual(r.ccs(102), []);
+  r.engine.keyDown(16); // z
+  r.engine.keyUp(16);
+  r.engine.keyDown(23); // .
+  r.engine.keyUp(23);
+  assert.deepEqual(r.notes(), []);
+  assert.deepEqual(r.ccs(102), [127]);
+  assert.deepEqual(r.ccs(109), [127]);
+  assert.deepEqual(r.engine.buttons, [true, false, false, false, false, false, false, true]);
 });
 
 test('keys: buttons toggle or act momentarily, knobs send CC 20-27', () => {
-  const r = rig({ keyBank: 1 });
-  r.engine.keyDown(3);
-  r.engine.keyUp(3);
-  r.engine.keyDown(3);
-  r.engine.keyUp(3);
+  const r = rig();
+  r.engine.keyDown(19);
+  r.engine.keyUp(19);
+  r.engine.keyDown(19);
+  r.engine.keyUp(19);
   assert.deepEqual(r.ccs(105), [127, 0]);
   r.engine.setConfig({ buttonMode: 'momentary' });
-  r.engine.keyDown(0);
-  r.engine.keyUp(0);
+  r.engine.keyDown(16);
+  r.engine.keyUp(16);
   assert.deepEqual(r.ccs(102), [127, 0]);
   r.engine.setKnob(7, 99);
   assert.deepEqual(r.ccs(27), [99]);

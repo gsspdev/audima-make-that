@@ -1,7 +1,8 @@
 import { Engine, HandTracks, DEFAULT_CONFIG, DEFAULT_CC } from './engine.js';
 import { SCALES, NOTE_NAMES, regionLabel, padNote, noteName } from './theory.js';
 import { Synth } from './synth.js';
-import { MidiOut } from './midi.js';
+import { MidiPorts } from './midi.js';
+import { translate, isKnownController } from './midi-in.js';
 import { Tracker } from './tracker.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -12,16 +13,20 @@ const el = (tag, cls, html = '') => {
   return node;
 };
 
-// Index 0-7 is the lower row, 8-15 the upper row — the same order as the pads.
+// Index 0-7: lower pads, 8-15: upper pads, 16-23: buttons (the engine's key order).
 const KEY_CODES = [
   'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon',
   'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyU', 'KeyI', 'KeyO', 'KeyP',
+  'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyN', 'KeyM', 'Comma', 'Period',
 ];
-const KEY_LABELS = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';', 'Q', 'W', 'E', 'R', 'U', 'I', 'O', 'P'];
-const BANKS = ['lower key row → pads 1–8', 'lower key row → buttons 1–8'];
+const KEY_LABELS = [
+  'A', 'S', 'D', 'F', 'J', 'K', 'L', ';',
+  'Q', 'W', 'E', 'R', 'U', 'I', 'O', 'P',
+  'Z', 'X', 'C', 'V', 'N', 'M', ',', '.',
+];
 const LED_COUNT = 80;
 const PRESET_FIELDS = ['key', 'scale', 'octave', 'regions', 'mode', 'twoHand'];
-const SAVED_FIELDS = [...PRESET_FIELDS, 'channel', 'ceiling', 'buttonMode', 'keyBank', 'cc'];
+const SAVED_FIELDS = [...PRESET_FIELDS, 'channel', 'ceiling', 'buttonMode', 'cc'];
 const FACTORY_PRESETS = [
   { name: 'B minor keys', key: 11, scale: 'minor', octave: 3, regions: 8, mode: 'notes', twoHand: 'sculpt' },
   { name: 'Chord wash', key: 11, scale: 'minor', octave: 3, regions: 4, mode: 'chords', twoHand: 'sculpt' },
@@ -47,7 +52,7 @@ const load = (key, fallback) => {
 
 // ── core objects ────────────────────────────────────────────────────────────
 const synth = new Synth();
-const midi = new MidiOut(renderMidi);
+const midi = new MidiPorts(renderMidi, onMidiIn, isKnownController);
 const tracker = new Tracker($('#video'));
 const handTracks = new HandTracks();
 const activity = $('#activity');
@@ -61,11 +66,25 @@ const engine = new Engine((bytes) => {
   activityTimer = setTimeout(() => activity.classList.remove('on'), 60);
 }, load('drift.config', {}));
 
-if (engine.cfg.keyBank > 1) engine.cfg.keyBank = 0; // saved by the older three-row layout
-
 let presets = load('drift.presets', FACTORY_PRESETS);
 let presetIndex = load('drift.presetIndex', 0);
 let mouse = null;
+
+/** A message from the hardware controller: play the matching on-screen control. */
+function onMidiIn(bytes) {
+  const action = translate(bytes);
+  if (!action) return;
+  // Browsers only start audio after a click or key press in the page.
+  if (navigator.userActivation?.hasBeenActive) synth.resume();
+  if (action.type === 'padDown') engine.padDown(action.index, action.value);
+  else if (action.type === 'padUp') engine.padUp(action.index);
+  else if (action.type === 'buttonToggle') engine.buttonToggle(action.index);
+  else if (action.type === 'buttonSet') engine.buttonSet(action.index, action.value);
+  else if (action.type === 'knob') {
+    engine.setKnob(action.index, action.value);
+    renderKnobs();
+  }
+}
 
 function persist() {
   const saved = Object.fromEntries(SAVED_FIELDS.map((k) => [k, engine.cfg[k]]));
@@ -123,15 +142,15 @@ function hold(node, down, up) {
 
 const padEls = [];
 for (const p of [...Array(8).keys()].map((i) => i + 8).concat([...Array(8).keys()])) {
-  const pad = el('button', 'pad', `<span class="n"></span><kbd>${KEY_LABELS[p]}</kbd>`);
+  const pad = el('button', 'pad keyed', `<span class="n"></span><kbd>${KEY_LABELS[p]}</kbd>`);
   pad.setAttribute('aria-label', `Pad ${p + 1}`);
   hold(pad, () => engine.padDown(p), () => engine.padUp(p));
   padEls[p] = pad;
   $('#pads').append(pad);
 }
 
-const buttonEls = KEY_LABELS.slice(0, 8).map((label, i) => {
-  const btn = el('button', 'btn', `<span class="n"></span><kbd>${label}</kbd>`);
+const buttonEls = KEY_LABELS.slice(16).map((label, i) => {
+  const btn = el('button', 'btn keyed', `<span class="n"></span><kbd>${label}</kbd>`);
   btn.setAttribute('aria-label', `Button ${i + 1}`);
   hold(btn, () => engine.buttonDown(i), () => engine.buttonUp(i));
   $('#buttons').append(btn);
@@ -191,6 +210,7 @@ bind('#ceiling', 'ceiling', parseFloat);
 bind('#buttonMode', 'buttonMode');
 $('#synthOn').addEventListener('change', (e) => synth.setEnabled(e.target.checked));
 $('#midiOut').addEventListener('change', (e) => midi.select(e.target.value));
+$('#midiIn').addEventListener('change', (e) => midi.selectInput(e.target.value));
 $('#resetCc').addEventListener('click', () => configure({ cc: DEFAULT_CC }));
 
 const ccInputs = Object.fromEntries(CC_ROWS.map(([key, label]) => {
@@ -214,17 +234,14 @@ function syncControls() {
   for (const [key, input] of Object.entries(ccInputs)) input.value = c.cc[key];
   padEls.forEach((pad, p) => {
     pad.firstChild.textContent = noteName(padNote(c, p));
-    pad.classList.toggle('keyed', p >= 8 || c.keyBank === 0);
   });
   buttonEls.forEach((btn, i) => {
     btn.firstChild.textContent = `CC ${c.cc.buttonBase + i}`;
-    btn.classList.toggle('keyed', c.keyBank === 1);
   });
   presetEls.forEach((btn, i) => {
     btn.classList.toggle('on', i === presetIndex);
     btn.title = `${presets[i].name} — shift-click to save the current layout here`;
   });
-  $('#bankLabel').textContent = BANKS[c.keyBank];
   renderKnobs();
 }
 
@@ -234,12 +251,26 @@ function renderMidi() {
   for (const out of midi.outputs) select.append(new Option(out.name, out.name));
   if (midi.wanted && !midi.output) select.append(new Option(`${midi.wanted} (not connected)`, midi.wanted));
   select.value = midi.wanted;
+
+  const selectIn = $('#midiIn');
+  const active = midi.activeInputs.map((i) => i.name);
+  const auto = midi.wantedIn === 'auto' && active.length ? ` → ${active.join(' + ')}` : '';
+  selectIn.replaceChildren(new Option(`Auto (known controllers)${auto}`, 'auto'), new Option('None', ''));
+  for (const input of midi.inputs) selectIn.append(new Option(input.name, input.name));
+  if (midi.wantedIn && midi.wantedIn !== 'auto' && !active.length) {
+    selectIn.append(new Option(`${midi.wantedIn} (not connected)`, midi.wantedIn));
+  }
+  selectIn.value = midi.wantedIn;
+
   const chip = $('#chipMidi');
-  chip.className = `chip ${midi.output ? 'ok' : ''}`;
+  const links = [];
+  if (active.length) links.push(`in ← ${active.join(' + ')}`);
+  if (midi.output) links.push(`out → ${midi.output.name}`);
+  chip.className = `chip ${links.length ? 'ok' : ''}`;
   if (!midi.supported) chip.textContent = 'midi · not supported in this browser';
   else if (midi.denied) chip.textContent = 'midi · permission denied';
-  else if (midi.output) chip.textContent = `midi → ${midi.output.name}`;
-  else chip.textContent = `midi · ${midi.outputs.length} port${midi.outputs.length === 1 ? '' : 's'} found`;
+  else if (links.length) chip.textContent = `midi · ${links.join(' · ')}`;
+  else chip.textContent = `midi · ${midi.inputs.length} in / ${midi.outputs.length} out found`;
 }
 
 // ── keyboard ────────────────────────────────────────────────────────────────
@@ -253,11 +284,6 @@ addEventListener('keydown', (e) => {
     if (e.repeat) return;
     synth.resume();
     engine.keyDown(i);
-  } else if (e.code === 'Space') {
-    e.preventDefault();
-    if (e.repeat) return;
-    document.activeElement?.blur?.();
-    configure({ keyBank: engine.cfg.keyBank === 1 ? 0 : 1 });
   } else if (/^Digit[1-6]$/.test(e.code)) {
     const n = Number(e.code.at(-1)) - 1;
     if (e.shiftKey) savePreset(n);

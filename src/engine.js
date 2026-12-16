@@ -29,7 +29,6 @@ export const DEFAULT_CONFIG = {
   mode: 'notes', // 'notes' | 'chords' | 'mod'
   twoHand: 'sculpt', // 'sculpt' (second hand shapes) | 'play' (both hands play)
   ceiling: 0.8,
-  keyBank: 0, // lower key row plays… 0: pads 1-8, 1: buttons 1-8 (upper row is always pads 9-16)
   buttonMode: 'toggle', // 'toggle' | 'momentary'
   padVelocity: 100,
   cc: DEFAULT_CC,
@@ -107,7 +106,7 @@ export class Engine {
     this.hands = new Map();
     this.noteCounts = new Map();
     this.ccState = new Map();
-    this.heldKeys = new Array(16).fill(null);
+    this.heldKeys = new Array(24).fill(null);
     this.padNotes = new Map();
     this.buttons = new Array(8).fill(false);
     this.knobs = new Array(8).fill(64);
@@ -285,15 +284,16 @@ export class Engine {
   }
 
   // ── keys ─────────────────────────────────────────────────────────────────
-  // 0-7: lower row (a s d f j k l ;), 8-15: upper row (q w e r u i o p).
+  // 0-7: lower pads (a s d f j k l ;), 8-15: upper pads (q w e r u i o p),
+  // 16-23: buttons (z x c v n m , .).
   keyDown(i) {
     if (this.heldKeys[i]) return;
-    if (i >= 8 || this.cfg.keyBank !== 1) {
+    if (i < 16) {
       this.heldKeys[i] = { type: 'pad', index: i };
       this.padDown(i);
     } else {
-      this.heldKeys[i] = { type: 'button', index: i };
-      this.buttonDown(i);
+      this.heldKeys[i] = { type: 'button', index: i - 16 };
+      this.buttonDown(i - 16);
     }
   }
 
@@ -305,11 +305,11 @@ export class Engine {
     else this.buttonUp(held.index);
   }
 
-  padDown(p) {
+  padDown(p, velocity = this.cfg.padVelocity) {
     if (this.padNotes.has(p)) return;
     const n = padNote(this.cfg, p);
     this.padNotes.set(p, n);
-    this.noteOn(n, this.cfg.padVelocity);
+    this.noteOn(n, velocity);
     this.lastEvent = `PAD ${p + 1} · ${noteName(n)}`;
   }
 
@@ -320,9 +320,23 @@ export class Engine {
   }
 
   buttonDown(i) {
-    this.buttons[i] = this.cfg.buttonMode === 'toggle' ? !this.buttons[i] : true;
-    this.cc(this.cfg.cc.buttonBase + i, this.buttons[i] ? 127 : 0);
-    this.lastEvent = `BUTTON ${i + 1} ${this.buttons[i] ? 'on' : 'off'} · CC ${this.cfg.cc.buttonBase + i}`;
+    this.setButton(i, this.cfg.buttonMode === 'toggle' ? !this.buttons[i] : true);
+  }
+
+  /** Flip a button regardless of toggle/momentary mode (used by external pads). */
+  buttonToggle(i) {
+    this.setButton(i, !this.buttons[i]);
+  }
+
+  /** Put a button in a given state; does nothing if it is already there. */
+  buttonSet(i, on) {
+    if (this.buttons[i] !== on) this.setButton(i, on);
+  }
+
+  setButton(i, on) {
+    this.buttons[i] = on;
+    this.cc(this.cfg.cc.buttonBase + i, on ? 127 : 0);
+    this.lastEvent = `BUTTON ${i + 1} ${on ? 'on' : 'off'} · CC ${this.cfg.cc.buttonBase + i}`;
   }
 
   buttonUp(i) {
