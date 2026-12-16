@@ -20,6 +20,20 @@ synth plays straight away; no DAW needed. `npm test` runs the gesture-engine tes
 Everything (MediaPipe runtime and hand model) is in `vendor/`, so video never leaves the
 machine and it works offline.
 
+## Plug-in for Ableton Live (VST3 / Audio Unit)
+
+Drift also builds as a macOS instrument plug-in with the same engine, a built-in synth, MIDI
+and MPE output, webcam tracking inside the DAW, and a ready-made Ableton Push 2 / 3 layout.
+
+```sh
+scripts/install-plugin.sh      # builds, installs for your user, validates the Audio Unit
+```
+
+Then in Live 12: **Settings › Plug-Ins › Rescan**, and drag **Plug-Ins › VST3 › Drift** onto
+a MIDI track. Press **Device** on Push for the parameters on the encoders, or **User** for
+Drift's pad layout. Full instructions, the Push layout, MIDI routing and troubleshooting are
+in [plugin/README.md](plugin/README.md).
+
 ## Playing
 
 The picture is mirrored. The coloured columns are the regions; the dashed line is the top
@@ -147,3 +161,5 @@ features of the companion app.
 - `src/synth.js`, `src/midi.js` — built-in synth, Web MIDI output and controller input
 - `src/midi-in.js` — hardware controller → pads / knobs / buttons map
 - `src/main.js`, `index.html`, `style.css` — interface
+- `plugin/` — the VST3 / Audio Unit plug-in (C++, JUCE); see [plugin/README.md](plugin/README.md)
+- `scripts/` — build, install and uninstall the plug-in

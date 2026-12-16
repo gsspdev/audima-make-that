@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drift hand tracker</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; font-size: 14px; }
+    body { margin: 0; background: #0d0f12; color: #e8eaed; }
+    header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #2b3038; flex-wrap: wrap; }
+    h1 { margin: 0 auto 0 0; font-size: 16px; letter-spacing: 0.2em; }
+    h1 small { color: #8b929c; font-weight: 400; letter-spacing: 0; margin-left: 10px; }
+    button { font: inherit; color: #06241c; background: #5ee6c4; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 600; cursor: pointer; }
+    button.quiet { background: #1f232a; color: #e8eaed; border: 1px solid #2b3038; font-weight: 400; }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .chip { padding: 3px 10px; border: 1px solid #2b3038; border-radius: 999px; color: #8b929c; font-size: 12px; white-space: nowrap; }
+    .chip.ok { color: #5ee6c4; border-color: #2f7f6e; }
+    .chip.bad { color: #ff7b72; border-color: #8a4540; }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+    #stage { position: relative; aspect-ratio: var(--ar, 1.3333); background: #07080a; border: 1px solid #2b3038; border-radius: 10px; overflow: hidden; }
+    #video, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #video { object-fit: cover; transform: scaleX(-1); opacity: 0.55; }
+    p { color: #8b929c; line-height: 1.5; }
+    p strong { color: #e8eaed; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DRIFT <small>hand tracker</small></h1>
+    <span class="chip" id="chipLink">plug-in · connecting</span>
+    <span class="chip" id="chipModel">model · loading</span>
+    <span class="chip" id="chipRate">0 fps</span>
+    <button id="demo" class="quiet">Demo motion</button>
+    <button id="start">Start camera</button>
+  </header>
+  <main>
+    <div id="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <p id="note">
+      This page finds your hands with MediaPipe and sends their positions to the Drift plug-in on this
+      computer. Nothing leaves your machine. <strong>Leave this tab open while you play</strong> — it keeps
+      tracking when it is behind your DAW.
+    </p>
+  </main>
+  <script type="module" src="tracker.js"></script>
+</body>
+</html>
