@@ -1,0 +1,11 @@
+{
+  "name": "drift-gesture-midi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Webcam + keyboard gesture MIDI controller (MediaPipe hand tracking, Web MIDI, built-in synth)",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test"
+  }
+}

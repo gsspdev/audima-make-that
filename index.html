@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drift · webcam gesture MIDI controller</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>DRIFT</h1>
+      <p>webcam gesture MIDI controller</p>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chipTracker">tracker · loading</span>
+      <span class="chip" id="chipCamera">camera · off</span>
+      <span class="chip" id="chipMidi">midi · —</span>
+      <span class="led-dot" id="activity" title="MIDI activity"></span>
+    </div>
+    <button id="start" class="primary">Start camera</button>
+  </header>
+
+  <main>
+    <section class="deck">
+      <div class="field">
+        <div id="stage">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div id="hint">
+            <strong>Press “Start camera”, then move a hand into the lit field.</strong>
+            <span>Drop in to strike · slide sideways to glide · raise to pulse · lift out to release</span>
+          </div>
+        </div>
+        <canvas id="leds" height="18"></canvas>
+      </div>
+
+      <div class="hardware">
+        <div class="row top">
+          <div id="oled" class="oled" aria-live="off"></div>
+          <div id="knobs" class="knobs"></div>
+        </div>
+        <div class="row">
+          <div class="group grow">
+            <div class="label"><span>Pads</span><span id="bankLabel"></span></div>
+            <div id="pads" class="pads"></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="group grow">
+            <div class="label"><span>Buttons</span><span>CC</span></div>
+            <div id="buttons" class="buttons"></div>
+          </div>
+          <div class="group">
+            <div class="label"><span>Presets</span><span>1–6 · shift saves</span></div>
+            <div id="presets" class="presets"></div>
+          </div>
+        </div>
+        <p class="keys-help">
+          <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>;</kbd> play the highlighted row ·
+          <kbd>Space</kbd> switches row · <kbd>1</kbd>–<kbd>6</kbd> presets · <kbd>Esc</kbd> all notes off
+        </p>
+      </div>
+    </section>
+
+    <aside class="settings">
+      <h2>Output</h2>
+      <label>MIDI out <select id="midiOut"></select></label>
+      <label>Channel <input id="channel" type="number" min="1" max="16"></label>
+      <label class="check"><input id="synthOn" type="checkbox" checked> Built-in synth</label>
+
+      <h2>Layout</h2>
+      <label>Mode
+        <select id="mode">
+          <option value="notes">Notes</option>
+          <option value="chords">Chords</option>
+          <option value="mod">Modulation only</option>
+        </select>
+      </label>
+      <label>Regions <input id="regions" type="range" min="1" max="12"><output id="regionsOut"></output></label>
+      <label>Key <select id="key"></select></label>
+      <label>Scale <select id="scale"></select></label>
+      <label>Octave <input id="octave" type="number" min="0" max="7"></label>
+
+      <h2>Hands</h2>
+      <label>Second hand
+        <select id="twoHand">
+          <option value="sculpt">Sculpt (extra CCs)</option>
+          <option value="play">Play (both hands play)</option>
+        </select>
+      </label>
+      <label>Field ceiling <input id="ceiling" type="range" min="0.4" max="0.98" step="0.01"><output id="ceilingOut"></output></label>
+      <label class="check"><input id="mouseHand" type="checkbox"> Mouse as a hand (no camera)</label>
+
+      <h2>Keys</h2>
+      <label>Buttons
+        <select id="buttonMode">
+          <option value="toggle">Toggle</option>
+          <option value="momentary">Momentary</option>
+        </select>
+      </label>
+
+      <h2>CC map</h2>
+      <div id="ccMap" class="ccmap"></div>
+      <button id="resetCc" class="ghost">Reset CC map</button>
+    </aside>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
