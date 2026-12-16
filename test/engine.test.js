@@ -133,20 +133,35 @@ test('two-hand play mode: both hands play notes', () => {
   assert.deepEqual(r.notes().map((n) => n[1]).sort(), [59, 71]);
 });
 
-test('keys: pads bank, second bank and release after a bank change', () => {
+test('keys: lower row plays pads 1-8, upper row pads 9-16, both at once', () => {
+  const r = rig();
+  const p9 = scaleNote(11, 'minor', 2, 8);
+  const p16 = scaleNote(11, 'minor', 2, 15);
+  r.engine.keyDown(0); // a
+  r.engine.keyDown(0); // key repeat is ignored
+  r.engine.keyDown(8); // q
+  r.engine.keyDown(15); // p
+  r.engine.keyUp(0);
+  r.engine.keyUp(8);
+  r.engine.keyUp(15);
+  assert.deepEqual(r.notes(),
+    [[0x90, 47], [0x90, p9], [0x90, p16], [0x80, 47], [0x80, p9], [0x80, p16]]);
+});
+
+test('keys: a pad held across a row switch still releases; upper row stays pads', () => {
   const r = rig();
   r.engine.keyDown(0);
-  r.engine.keyDown(0); // key repeat is ignored
   r.engine.setConfig({ keyBank: 1 });
   r.engine.keyUp(0);
-  r.engine.keyDown(0);
-  r.engine.keyUp(0);
+  r.engine.keyDown(8);
+  r.engine.keyUp(8);
   const p9 = scaleNote(11, 'minor', 2, 8);
   assert.deepEqual(r.notes(), [[0x90, 47], [0x80, 47], [0x90, p9], [0x80, p9]]);
+  assert.deepEqual(r.ccs(102), []);
 });
 
 test('keys: buttons toggle or act momentarily, knobs send CC 20-27', () => {
-  const r = rig({ keyBank: 2 });
+  const r = rig({ keyBank: 1 });
   r.engine.keyDown(3);
   r.engine.keyUp(3);
   r.engine.keyDown(3);

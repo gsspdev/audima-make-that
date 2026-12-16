@@ -29,7 +29,7 @@ export const DEFAULT_CONFIG = {
   mode: 'notes', // 'notes' | 'chords' | 'mod'
   twoHand: 'sculpt', // 'sculpt' (second hand shapes) | 'play' (both hands play)
   ceiling: 0.8,
-  keyBank: 0, // 0: pads 1-8, 1: pads 9-16, 2: buttons 1-8
+  keyBank: 0, // lower key row plays… 0: pads 1-8, 1: buttons 1-8 (upper row is always pads 9-16)
   buttonMode: 'toggle', // 'toggle' | 'momentary'
   padVelocity: 100,
   cc: DEFAULT_CC,
@@ -107,7 +107,7 @@ export class Engine {
     this.hands = new Map();
     this.noteCounts = new Map();
     this.ccState = new Map();
-    this.heldKeys = new Array(8).fill(null);
+    this.heldKeys = new Array(16).fill(null);
     this.padNotes = new Map();
     this.buttons = new Array(8).fill(false);
     this.knobs = new Array(8).fill(64);
@@ -284,13 +284,13 @@ export class Engine {
     this.cc(this.cfg.cc.sculptY, to7(hand.h));
   }
 
-  // ── keys: a s d f j k l ; ────────────────────────────────────────────────
+  // ── keys ─────────────────────────────────────────────────────────────────
+  // 0-7: lower row (a s d f j k l ;), 8-15: upper row (q w e r u i o p).
   keyDown(i) {
     if (this.heldKeys[i]) return;
-    const bank = this.cfg.keyBank;
-    if (bank < 2) {
-      this.heldKeys[i] = { type: 'pad', index: bank * 8 + i };
-      this.padDown(bank * 8 + i);
+    if (i >= 8 || this.cfg.keyBank !== 1) {
+      this.heldKeys[i] = { type: 'pad', index: i };
+      this.padDown(i);
     } else {
       this.heldKeys[i] = { type: 'button', index: i };
       this.buttonDown(i);

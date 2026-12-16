@@ -3,7 +3,8 @@
 A webcam + keyboard gesture MIDI controller, modelled on how the Audima Labs Sway works:
 your hand's left-right position and height over a row of regions plays notes, chords and
 modulation. MediaPipe hand tracking stands in for the infrared sensor bar, and
-`A S D F` `J K L ;` stand in for the hardware pads and buttons.
+`Q W E R` `U I O P` (upper row) and `A S D F` `J K L ;` (lower row) stand in for the
+16 hardware pads.
 
 Not affiliated with or endorsed by Audima Labs.
 
@@ -42,8 +43,9 @@ follow CC with height (74, 76, …) instead of notes.
 
 | Key | Action |
 | --- | --- |
-| `A S D F J K L ;` | The highlighted row: pads 1–8, pads 9–16, or buttons 1–8 |
-| `Space` | Switch which row the keys play |
+| `Q W E R U I O P` | Upper row of pads (9–16) |
+| `A S D F J K L ;` | Lower row of pads (1–8) |
+| `Space` | Move the lower keys onto the 8 mappable buttons, and back |
 | `1`–`6` | Recall a preset (`Shift` + number saves the current layout) |
 | `Esc` | All notes off |
 

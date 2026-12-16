@@ -12,9 +12,13 @@ const el = (tag, cls, html = '') => {
   return node;
 };
 
-const KEY_CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
-const KEY_LABELS = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';'];
-const BANKS = ['keys → pads 1–8', 'keys → pads 9–16', 'keys → buttons 1–8'];
+// Index 0-7 is the lower row, 8-15 the upper row — the same order as the pads.
+const KEY_CODES = [
+  'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon',
+  'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyU', 'KeyI', 'KeyO', 'KeyP',
+];
+const KEY_LABELS = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';', 'Q', 'W', 'E', 'R', 'U', 'I', 'O', 'P'];
+const BANKS = ['lower key row → pads 1–8', 'lower key row → buttons 1–8'];
 const LED_COUNT = 80;
 const PRESET_FIELDS = ['key', 'scale', 'octave', 'regions', 'mode', 'twoHand'];
 const SAVED_FIELDS = [...PRESET_FIELDS, 'channel', 'ceiling', 'buttonMode', 'keyBank', 'cc'];
@@ -56,6 +60,8 @@ const engine = new Engine((bytes) => {
   clearTimeout(activityTimer);
   activityTimer = setTimeout(() => activity.classList.remove('on'), 60);
 }, load('drift.config', {}));
+
+if (engine.cfg.keyBank > 1) engine.cfg.keyBank = 0; // saved by the older three-row layout
 
 let presets = load('drift.presets', FACTORY_PRESETS);
 let presetIndex = load('drift.presetIndex', 0);
@@ -117,14 +123,14 @@ function hold(node, down, up) {
 
 const padEls = [];
 for (const p of [...Array(8).keys()].map((i) => i + 8).concat([...Array(8).keys()])) {
-  const pad = el('button', 'pad', `<span class="n"></span><kbd>${KEY_LABELS[p % 8]}</kbd>`);
+  const pad = el('button', 'pad', `<span class="n"></span><kbd>${KEY_LABELS[p]}</kbd>`);
   pad.setAttribute('aria-label', `Pad ${p + 1}`);
   hold(pad, () => engine.padDown(p), () => engine.padUp(p));
   padEls[p] = pad;
   $('#pads').append(pad);
 }
 
-const buttonEls = KEY_LABELS.map((label, i) => {
+const buttonEls = KEY_LABELS.slice(0, 8).map((label, i) => {
   const btn = el('button', 'btn', `<span class="n"></span><kbd>${label}</kbd>`);
   btn.setAttribute('aria-label', `Button ${i + 1}`);
   hold(btn, () => engine.buttonDown(i), () => engine.buttonUp(i));
@@ -208,11 +214,11 @@ function syncControls() {
   for (const [key, input] of Object.entries(ccInputs)) input.value = c.cc[key];
   padEls.forEach((pad, p) => {
     pad.firstChild.textContent = noteName(padNote(c, p));
-    pad.classList.toggle('keyed', c.keyBank === Math.floor(p / 8));
+    pad.classList.toggle('keyed', p >= 8 || c.keyBank === 0);
   });
   buttonEls.forEach((btn, i) => {
     btn.firstChild.textContent = `CC ${c.cc.buttonBase + i}`;
-    btn.classList.toggle('keyed', c.keyBank === 2);
+    btn.classList.toggle('keyed', c.keyBank === 1);
   });
   presetEls.forEach((btn, i) => {
     btn.classList.toggle('on', i === presetIndex);
@@ -251,7 +257,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.repeat) return;
     document.activeElement?.blur?.();
-    configure({ keyBank: (engine.cfg.keyBank + 1) % 3 });
+    configure({ keyBank: engine.cfg.keyBank === 1 ? 0 : 1 });
   } else if (/^Digit[1-6]$/.test(e.code)) {
     const n = Number(e.code.at(-1)) - 1;
     if (e.shiftKey) savePreset(n);
